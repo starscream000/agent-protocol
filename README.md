@@ -2,15 +2,32 @@
 
 A small set of rules and files for running a software project with several
 AI agents: one **master chat** that plans and reviews, and **worker agents**
-that each do one task. They coordinate through the project's GitHub
-repository, never through chat history.
+that each do one task. They coordinate through the project's git
+repository, never through chat history. The repository can be on GitHub, or
+only in a folder on your computer.
 
-- Every task gets its own branch and its own pull request.
-- The main branch only changes through merged pull requests.
-- Only the owner merges, or the master chat merges on the owner's order.
+- Every task gets its own branch.
+- Code reaches the main branch only after the master's review.
+- Workers never merge.
 - Everything an agent needs to know is written in the repository.
 
 The full rules are in [`.agents/PROTOCOL.md`](.agents/PROTOCOL.md).
+
+## Choose a mode
+
+Each project sets its mode with one line in its `CLAUDE.md`. Without that
+line, the mode is `github`.
+
+| | `Mode: github` | `Mode: local` |
+|---|---|---|
+| Needs GitHub | Yes | No |
+| Work is handed over as | A pull request | A finished branch |
+| The master reads the work from | GitHub | The folder on your computer |
+| Merging | You, or the master on your order | The master, once it approves |
+
+In local mode, each worker gets its own folder next to the project
+(`my-app-tasks/001-name/`), so several can work at the same time. There is no
+copy of your work outside your computer unless you make one.
 
 ## Install in a project
 
@@ -35,16 +52,22 @@ Then review and commit:
 ```
 git status
 git add -A
-git commit -m "protocol: install v1.0.0"
+git commit -m "protocol: install v1.1.0"
 ```
 
 The Windows command needs only `git` and the PowerShell that ships with
 Windows. The other needs `bash`, `git`, `curl`, and `tar`.
 
+From a copy of this repository on your computer, run its `install.ps1` or
+`install.sh` from the top folder of your project instead. That uses the local
+copy and downloads nothing.
+
+Then set the mode in `CLAUDE.md`.
+
 ## Update a project to the newest protocol
 
 Run the same command again. `.agents/VERSION` shows which version a project
-is on.
+is on. Your `CLAUDE.md` is not changed, so the project keeps its mode.
 
 ## What gets installed
 
@@ -64,10 +87,12 @@ the end that points to the protocol and leaves the rest as it is.
    `ready` once you approve it.
 3. **Work.** You start a worker agent in the repository and point it at a
    task. It works on its own branch, writes a report in `reports/`, and
-   opens a pull request.
-4. **Review.** The master checks the pull request against the brief's
+   opens a pull request. In local mode it tells you it is finished instead,
+   and you tell the master.
+4. **Review.** The master checks the work against the brief's
    "Done when" list and either approves or asks for changes.
-5. **Merge.** You merge, or tell the master chat to merge.
+5. **Merge.** You merge, or tell the master chat to merge. In local mode the
+   master merges once it approves.
 6. **Record.** The master updates `docs/STATUS.md` and the plan.
 
 ## What to say to the agents
@@ -83,9 +108,18 @@ Starting a worker:
 > You are a worker. Pull the latest main branch, then do task 003 as
 > described in tasks/ following .agents/PROTOCOL.md.
 
+Starting a worker in local mode:
+
+> You are a worker. Do task 003 as described in tasks/ following
+> .agents/PROTOCOL.md. This project uses local mode.
+
+Telling the master a task is finished, in local mode:
+
+> Task 003 is ready. Review it.
+
 Sending a worker back after review:
 
-> Address the review comments on the pull request for task 003.
+> Address the review of task 003.
 
 Handing over to a new master chat:
 
